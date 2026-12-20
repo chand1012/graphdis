@@ -103,10 +103,16 @@ HAL features compatible with ESP32. Check the generator parameters in
   fonts. The ST7789 uses SPI2 at 20 MHz, mode 0, BGR, normal color inversion,
   rotated 90° with a horizontal flip. The driver
   leaves GPIO12 untouched, uses software reset, and enables backlight after drawing.
-  A 640-byte SPI transfer buffer and about 2.5 KiB of tile-rendering storage
-  replace a full 153,600-byte framebuffer. Widget signatures select candidate
-  regions. RGB565 hashes suppress unchanged tile writes, including unchanged
-  rounded values. Footer interaction updates its tiles without repainting content.
+  A 640-byte SPI transfer buffer and about 10 KiB of band-rendering storage
+  (one full-width 320 × 16 RGB565 band) replace a full 153,600-byte
+  framebuffer. The band buffer and the SPI buffer are initialized in place
+  into their static cells: building either by value would use 10 KiB / 4 KiB
+  of the 8 KiB main-task stack. A 4 KiB SPI buffer was tried and reset the
+  chip during `esp_rtos::start`, so the buffer stays at 640 bytes. Widget signatures select candidate regions. RGB565 hashes
+  suppress unchanged band writes, including unchanged rounded values. Footer
+  interaction updates its bands without repainting content. The cooperative
+  renderer yields between bands, not within one, so a screen switch flushes
+  15 bands instead of 150 tiles.
 - `src/board/touch.rs` reads XPT2046 through software SPI, using a five-reading
   median and pressure-confirmed contact. The UI polls every 20 ms, requiring
   two consecutive contact and three release observations. Four-pixel movement
@@ -120,7 +126,7 @@ HAL features compatible with ESP32. Check the generator parameters in
   leaves the running configuration and history intact. Restart discards all old
   requests and reapplies Wi-Fi credentials without a second active dashboard.
 - The UI evaluates input, published changes, and once-per-second time/age updates.
-  Only changed 32 × 16 tiles are sent to the physical display. An async mutex protects history only for synchronous
+  Only changed 320 × 16 bands are sent to the physical display. An async mutex protects history only for synchronous
   publish/render operations. Holding its guard does not disable interrupts.
 - The panic handler emits a fixed, secret-free message and restarts. Recoverable
   failures use diagnostics and retry rather than panic.

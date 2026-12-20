@@ -318,7 +318,7 @@ cargo +stable run --locked --no-default-features --features display \
 
 This writes PPM images under `target/display-preview/`. Synthetic data is used only in the host example.
 
-To render a saved `/metrics` response through the collector and tile renderer:
+To render a saved `/metrics` response through the collector and band renderer:
 
 ```sh
 cargo +stable run --locked --no-default-features --features metrics \

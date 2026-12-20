@@ -794,9 +794,10 @@ values appear only when room remains for at least eight label characters.
 Unrepresentable axis bounds show `...` rather than a chopped number.
 
 The renderer evaluates content changes and time labels without clearing the
-physical screen. It renders candidate 32 × 16 tiles into a small RGB565 buffer,
-compares their hashes, and sends only changed tiles over SPI. Unchanged digits,
-widget borders, and footer areas remain untouched. There is no full framebuffer. Firmware
+physical screen. It renders candidate full-width 320 × 16 bands into a small
+RGB565 buffer, compares their hashes, and sends only changed bands over SPI.
+Unchanged digits, widget borders, and footer areas remain untouched. There is
+no full framebuffer. Firmware
 supplies real collection snapshots, handles calibrated XPT2046 input, and rotates
 screens. The bottom controls use ASCII `<` and `>`. The footer title opens Retry
 sources, Reload TOML, Calibrate touch, and Back. Reload validates then restarts;

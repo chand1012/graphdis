@@ -243,7 +243,7 @@ impl DrawTarget for Recorded {
     }
 }
 #[test]
-fn tile_renderer_matches_full_frame_and_skips_unchanged_writes() {
+fn band_renderer_matches_full_frame_and_skips_unchanged_writes() {
     let cfg = Config::parse(include_str!("../../config/example.toml")).unwrap();
     let samples = [Sample {
         timestamp_ms: 1000,
@@ -261,7 +261,7 @@ fn tile_renderer_matches_full_frame_and_skips_unchanged_writes() {
     let mut panel = Recorded::new();
     let mut reference = Canvas::new();
     let first = renderer.draw(&mut panel, &cfg, &nav, &data, 1000).unwrap();
-    assert_eq!(first.tiles_written, 150);
+    assert_eq!(first.bands_written, 15);
     render(&mut reference, &cfg, &nav, &data, 1000).unwrap();
     assert_eq!(panel.canvas.pixels, reference.pixels);
     panel.writes.clear();
@@ -269,18 +269,19 @@ fn tile_renderer_matches_full_frame_and_skips_unchanged_writes() {
         renderer
             .draw(&mut panel, &cfg, &nav, &data, 1000)
             .unwrap()
-            .tiles_written,
+            .bands_written,
         0
     );
     assert!(panel.writes.is_empty());
     nav.press(Point::new(20, 220));
     let pressed = renderer.draw(&mut panel, &cfg, &nav, &data, 1000).unwrap();
-    assert!(pressed.tiles_written > 0 && pressed.tiles_written < 10);
+    // The pressed footer spans the three bands covering y 192..240.
+    assert!(pressed.bands_written > 0 && pressed.bands_written <= 3);
     assert!(
         panel
             .writes
             .iter()
-            .all(|r| r.top_left.y >= 192 && r.top_left.x < 64)
+            .all(|r| r.top_left.y >= 192 && r.size.width == 320)
     );
     render(&mut reference, &cfg, &nav, &data, 1000).unwrap();
     assert_eq!(panel.canvas.pixels, reference.pixels);
@@ -314,11 +315,11 @@ fn changed_number_erases_old_digits_without_redrawing_footer_or_whole_widget() {
         render(&mut reference, &cfg, &nav, &data, 1000).unwrap();
         assert_eq!(panel.canvas.pixels, reference.pixels);
         if number != 1000.0 {
-            assert!(stats.tiles_written < 12);
+            assert!(stats.bands_written < 12);
             assert!(panel.writes.iter().all(|r| r.top_left.y < 192));
         }
         if number == 42.002 {
-            assert_eq!(stats.tiles_written, 0);
+            assert_eq!(stats.bands_written, 0);
         }
     }
 }
@@ -502,7 +503,7 @@ fn legend_templates_use_original_labels_and_fit_the_available_cells() {
 }
 
 #[test]
-fn cooperative_renderer_yields_between_tiles_and_matches_synchronous_output() {
+fn cooperative_renderer_yields_between_bands_and_matches_synchronous_output() {
     use core::{
         future::Future,
         pin::pin,
@@ -554,7 +555,7 @@ fn cooperative_renderer_yields_between_tiles_and_matches_synchronous_output() {
                 }
             }
         }
-        assert_eq!(yields, 150);
+        assert_eq!(yields, 15);
     }
     assert_eq!(actual.pixels, expected.pixels);
 }

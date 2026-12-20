@@ -275,7 +275,8 @@ pub async fn run(
     }
     esp_println::println!("Startup free heap: {} bytes", esp_alloc::HEAP.free());
     static RENDERER: StaticCell<display::Renderer> = StaticCell::new();
-    let renderer = RENDERER.init_with(display::Renderer::new);
+    // In place: a by-value Renderer::new() is 10 KiB on the 8 KiB main stack.
+    let renderer = display::Renderer::init_in_place(&RENDERER);
     run_span.done_with(format_args!("entering UI loop"));
     // Log the first few frames, the first frame showing collected data, and any
     // later frame slow enough to matter.
@@ -442,18 +443,18 @@ pub async fn run(
                         })
                         .await
                 };
-                let tiles = result.as_ref().ok().map(|stats| stats.tiles_written);
+                let bands = result.as_ref().ok().map(|stats| stats.bands_written);
                 lcd.set_backlight(result.is_ok());
                 frames = frames.saturating_add(1);
                 let elapsed = frame.elapsed();
                 let first_data = !data_frame_logged && model.revision != 0 && !menu;
                 if frames <= 5 || first_data || elapsed.as_millis() >= 100 {
                     crate::timing!(
-                        "ui: frame {} {}{} tiles={:?} yields={} in {} rev={}",
+                        "ui: frame {} {}{} bands={:?} yields={} in {} rev={}",
                         frames,
                         Ms(elapsed),
                         if first_data { " FIRST DATA" } else { "" },
-                        tiles,
+                        bands,
                         yields.get(),
                         Ms(yield_time.get()),
                         model.revision
